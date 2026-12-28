@@ -1,0 +1,33 @@
+{
+  "name": "ssl-broken-link-auditor-mcp",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Apify Pay-Per-Event MCP Server & Batch Actor for bulk URL status, redirect chain, live SSL/TLS certificate expiry, security headers & broken link audits with zero-charge-on-error billing.",
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.17.5",
+    "apify": "^4.0.0",
+    "cheerio": "^1.0.0",
+    "cors": "^2.8.5",
+    "express": "^5.1.0",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.17",
+    "@types/express": "^5.0.1",
+    "@types/node": "^22.15.0",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.3",
+    "vitest": "^3.1.1"
+  },
+  "scripts": {
+    "start": "npm run start:dev",
+    "start:dev": "tsx src/main.ts",
+    "start:prod": "node dist/main.js",
+    "build": "tsc",
+    "test": "vitest run"
+  },
+  "license": "MIT"
+}

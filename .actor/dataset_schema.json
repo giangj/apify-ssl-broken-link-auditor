@@ -1,0 +1,42 @@
+{
+  "actorSpecification": 1,
+  "fields": {},
+  "views": {
+    "overview": {
+      "title": "URL Health, SSL & Broken Links Overview",
+      "transformation": {
+        "fields": [
+          "url",
+          "finalUrl",
+          "statusCode",
+          "redirectCount",
+          "ttfbMs",
+          "sslValid",
+          "sslDaysRemaining",
+          "sslProtocol",
+          "securityHeadersScore",
+          "linksChecked",
+          "brokenLinkCount",
+          "error"
+        ]
+      },
+      "display": {
+        "component": "table",
+        "properties": {
+          "url": { "label": "URL", "format": "link" },
+          "finalUrl": { "label": "Final URL", "format": "link" },
+          "statusCode": { "label": "HTTP", "format": "number" },
+          "redirectCount": { "label": "Redirects", "format": "number" },
+          "ttfbMs": { "label": "TTFB (ms)", "format": "number" },
+          "sslValid": { "label": "SSL OK", "format": "boolean" },
+          "sslDaysRemaining": { "label": "SSL Days", "format": "number" },
+          "sslProtocol": { "label": "TLS", "format": "text" },
+          "securityHeadersScore": { "label": "Sec Score", "format": "number" },
+          "linksChecked": { "label": "Links", "format": "number" },
+          "brokenLinkCount": { "label": "Broken", "format": "number" },
+          "error": { "label": "Error", "format": "text" }
+        }
+      }
+    }
+  }
+}

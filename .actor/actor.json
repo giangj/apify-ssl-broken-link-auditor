@@ -1,0 +1,64 @@
+{
+  "$schema": "https://apify.com/schemas/v1/actor.ide.json",
+  "actorSpecification": 1,
+  "name": "ssl-broken-link-auditor-mcp",
+  "title": "Bulk URL Status, Redirect Chain, SSL/TLS & Broken Link Checker (MCP + Batch)",
+  "description": "Fast HTTP/TLS site health auditor & MCP server: checks bulk URL status codes, multi-hop redirect chains, TTFB, live SSL/TLS cert expiry, security headers (HSTS/CSP/XFO), canonical/noindex flags & broken links. Zero-charge-on-error PPE billing.",
+  "version": "1.0",
+  "buildTag": "latest",
+  "usesStandbyMode": true,
+  "meta": {
+    "templateId": "ts-mcp-empty",
+    "generatedBy": "ai-revenue-engines"
+  },
+  "inputSchema": {
+    "title": "URL Health, SSL & Broken Link Auditor Input",
+    "description": "Provide public URLs or domains to trace redirects, check live SSL/TLS certificate expiry, grade security headers, and detect broken outbound/internal links.",
+    "type": "object",
+    "schemaVersion": 1,
+    "properties": {
+      "urls": {
+        "title": "Target URLs or Domains",
+        "type": "array",
+        "description": "List of public websites or URLs to audit (max 100 per batch run).",
+        "editor": "stringList",
+        "default": ["https://apify.com", "https://giangj.github.io/ai-stack-calc-web/"]
+      },
+      "checkSsl": {
+        "title": "Inspect SSL/TLS Certificate",
+        "type": "boolean",
+        "description": "Connect over TLS to inspect issuer, protocol, expiry date, and days remaining.",
+        "default": true
+      },
+      "checkBrokenLinks": {
+        "title": "Check Page Links for 4xx/5xx",
+        "type": "boolean",
+        "description": "Check extracted HTTP/HTTPS links on each HTML page for broken status codes.",
+        "default": true
+      },
+      "maxLinksPerPage": {
+        "title": "Max Links Checked Per Page",
+        "type": "integer",
+        "description": "Maximum unique links validated per page (0-100).",
+        "minimum": 0,
+        "maximum": 100,
+        "default": 20
+      },
+      "maxConcurrency": {
+        "title": "Max Concurrency",
+        "type": "integer",
+        "description": "Maximum target URLs audited concurrently (1-10).",
+        "minimum": 1,
+        "maximum": 10,
+        "default": 5
+      }
+    },
+    "required": ["urls"]
+  },
+  "outputSchema": "./output_schema.json",
+  "storages": {
+    "dataset": "./dataset_schema.json"
+  },
+  "dockerfile": "../Dockerfile",
+  "webServerMcpPath": "/mcp"
+}

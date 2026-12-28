@@ -1,0 +1,14 @@
+{
+  "actorOutputSchemaVersion": 1,
+  "title": "URL Health, SSL & Broken Link Output",
+  "description": "Bulk HTTP status, redirect chain, TLS certificate validity, security headers score, canonical/noindex flags, and broken link reports.",
+  "type": "object",
+  "properties": {
+    "dataset": {
+      "type": "string",
+      "title": "Health Audit Dataset",
+      "description": "Dataset items containing redirect chains, SSL certificate details, security header scores, and broken links per URL.",
+      "template": "{{links.apiDefaultDatasetUrl}}/items"
+    }
+  }
+}
