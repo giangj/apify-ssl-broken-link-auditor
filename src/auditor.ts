@@ -11,6 +11,7 @@ import { inspectSslCertificate, type SslInspector } from './sslInspector.js';
 
 export interface BrokenLinkEntry {
     url: string;
+    anchorText: string | null;
     statusCode: number | null;
     reason: string;
 }
@@ -79,24 +80,60 @@ export function scoreSecurityHeaders(headers: Record<string, string>) {
     };
 }
 
-function extractUniquePublicLinks(html: string, baseUrl: string, limit: number): string[] {
+interface ExtractedLink {
+    url: string;
+    anchorText: string | null;
+}
+
+function resolveBaseUrl($: cheerio.CheerioAPI, finalUrl: string): string {
+    const rawBase = $('base[href]').first().attr('href')?.trim();
+    if (!rawBase) return finalUrl;
+    try {
+        const parsed = new URL(rawBase, finalUrl);
+        return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.toString() : finalUrl;
+    } catch {
+        return finalUrl;
+    }
+}
+
+function extractUniquePublicLinks(
+    $: cheerio.CheerioAPI,
+    baseUrl: string,
+    finalUrl: string,
+    limit: number,
+): ExtractedLink[] {
     if (limit <= 0) return [];
-    const $ = cheerio.load(html);
-    const links = new Set<string>();
+    const seen = new Map<string, string | null>();
+    const normSelf = (() => {
+        try {
+            const u = new URL(finalUrl);
+            u.hash = '';
+            return u.toString();
+        } catch {
+            return finalUrl;
+        }
+    })();
+
     $('a[href]').each((_, el) => {
-        if (links.size >= limit) return false;
+        if (seen.size >= limit) return false;
         const href = ($(el).attr('href') ?? '').trim();
         if (!href || href.startsWith('#') || /^(mailto|tel|javascript|data):/i.test(href)) return;
         try {
             const resolved = new URL(href, baseUrl);
             resolved.hash = '';
             const safe = assertSafePublicUrl(resolved.toString()).toString();
-            links.add(safe);
+            if (safe === normSelf || seen.has(safe)) return;
+            const rawAnchor =
+                $(el).text().replace(/\s+/g, ' ').trim() ||
+                $(el).attr('aria-label')?.trim() ||
+                $(el).attr('title')?.trim() ||
+                '';
+            seen.set(safe, rawAnchor ? rawAnchor.slice(0, 120) : null);
         } catch {
             // ignore non-public or invalid hrefs
         }
     });
-    return Array.from(links);
+    return Array.from(seen.entries()).map(([url, anchorText]) => ({ url, anchorText }));
 }
 
 export async function auditUrlHealth(
@@ -116,18 +153,21 @@ export async function auditUrlHealth(
     const sec = scoreSecurityHeaders(res.headers);
     const xRobotsTag = res.headers['x-robots-tag'] ?? null;
 
-    let isNoindex = Boolean(xRobotsTag && /noindex/i.test(xRobotsTag));
+    let isNoindex = Boolean(xRobotsTag && /\b(noindex|none)\b/i.test(xRobotsTag));
     let canonicalUrl: string | null = null;
     const isHtml = res.contentType.toLowerCase().includes('text/html') || res.body.trimStart().startsWith('<');
+    const $ = isHtml ? cheerio.load(res.body) : null;
+    const baseUrl = $ ? resolveBaseUrl($, res.finalUrl) : res.finalUrl;
 
-    if (isHtml) {
-        const $ = cheerio.load(res.body);
-        const metaRobots = $('meta[name="robots" i]').attr('content') ?? '';
-        if (/noindex/i.test(metaRobots)) isNoindex = true;
+    if ($) {
+        $('meta[name="robots" i], meta[name="googlebot" i]').each((_, el) => {
+            const content = $(el).attr('content') ?? '';
+            if (/\b(noindex|none)\b/i.test(content)) isNoindex = true;
+        });
         const rawCanon = $('link[rel="canonical" i]').attr('href')?.trim();
         if (rawCanon) {
             try {
-                canonicalUrl = new URL(rawCanon, res.finalUrl).toString();
+                canonicalUrl = new URL(rawCanon, baseUrl).toString();
             } catch {
                 canonicalUrl = rawCanon;
             }
@@ -166,17 +206,18 @@ export async function auditUrlHealth(
     const brokenLinks: BrokenLinkEntry[] = [];
     let linksChecked = 0;
 
-    if (shouldCheckLinks && maxLinks > 0 && isHtml && res.statusCode < 400) {
-        const extracted = extractUniquePublicLinks(res.body, res.finalUrl, maxLinks);
+    if (shouldCheckLinks && maxLinks > 0 && $ && res.statusCode < 400) {
+        const extracted = extractUniquePublicLinks($, baseUrl, res.finalUrl, maxLinks);
         linksChecked = extracted.length;
         let idx = 0;
         const worker = async () => {
             while (idx < extracted.length) {
-                const target = extracted[idx++];
-                const check = await linkChecker(target);
+                const item = extracted[idx++];
+                const check = await linkChecker(item.url);
                 if (!check.ok) {
                     brokenLinks.push({
                         url: check.url,
+                        anchorText: item.anchorText,
                         statusCode: check.statusCode,
                         reason: check.reason ?? 'Request failed',
                     });
