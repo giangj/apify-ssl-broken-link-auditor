@@ -94,6 +94,46 @@ describe('auditUrlHealth', () => {
         expect(result.linksChecked).toBe(2); // mailto & 127.0.0.1 skipped!
         expect(result.brokenLinkCount).toBe(1);
         expect(result.brokenLinks[0].statusCode).toBe(404);
+        expect(result.brokenLinks[0].anchorText).toBe('Broken');
+    });
+
+    it('detects googlebot/none noindex, resolves <base href>, and skips self-links', async () => {
+        const checkedTargets: string[] = [];
+        const mockFetcher: TraceFetcher = async () => ({
+            initialUrl: 'https://docs.example/guide',
+            finalUrl: 'https://docs.example/guide',
+            statusCode: 200,
+            ok: true,
+            redirectChain: [],
+            redirectCount: 0,
+            ttfbMs: 25,
+            contentType: 'text/html',
+            headers: {},
+            body: `<html><head>
+                <base href="https://docs.example/v2/" />
+                <meta name="googlebot" content="none" />
+                <link rel="canonical" href="guide" />
+            </head><body>
+                <a href="https://docs.example/guide#top">Self Link</a>
+                <a href="missing-page" aria-label="v2 missing link"></a>
+            </body></html>`,
+        });
+        const mockLinkChecker: LinkChecker = async (url) => {
+            checkedTargets.push(url);
+            return { url, statusCode: 404, ok: false, reason: 'HTTP 404' };
+        };
+
+        const res = await auditUrlHealth(
+            'https://docs.example/guide',
+            { checkSsl: false, checkBrokenLinks: true, maxLinksPerPage: 5 },
+            { fetcher: mockFetcher, linkChecker: mockLinkChecker },
+        );
+
+        expect(res.isNoindex).toBe(true);
+        expect(res.canonicalUrl).toBe('https://docs.example/v2/guide');
+        expect(res.canonicalMismatch).toBe(true);
+        expect(checkedTargets).toEqual(['https://docs.example/v2/missing-page']);
+        expect(res.brokenLinks[0].anchorText).toBe('v2 missing link');
     });
 
     it('detects noindex via X-Robots-Tag header', async () => {
