@@ -1,6 +1,7 @@
 # Bulk URL Status, Redirect Chain, SSL/TLS & Broken Link Checker (MCP + Batch)
 
 [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-giangj-apify-ssl-broken-link-auditor-125f11cb/badge.svg)](https://www.tensorblock.co/mcp/servers/github-giangj-apify-ssl-broken-link-auditor-125f11cb)
+[![Listed on mcpservers.org](https://mcpservers.org/badge.svg)](https://mcpservers.org/servers/giangj/apify-ssl-broken-link-auditor)
 
 Fast **HTTP + TLS** website health auditor and **Model Context Protocol (MCP)** Server. Check up to 100 URLs in parallel for HTTP status codes, multi-hop redirect chains, TTFB latency, live **SSL/TLS certificate expiry**, security headers (`HSTS`, `CSP`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`), canonical/noindex flags, and broken `4xx`/`5xx` outbound/internal links.
 
