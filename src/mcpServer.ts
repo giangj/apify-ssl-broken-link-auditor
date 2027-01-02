@@ -1,5 +1,5 @@
 import cors from 'cors';
-import express, { type Request, type Response } from 'express';
+import express, { type Express, type Request, type Response } from 'express';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
@@ -123,7 +123,7 @@ export function createMcpServer(deps: McpServerDeps = {}): McpServer {
     return server;
 }
 
-export function createExpressApp(deps: McpServerDeps = {}) {
+export function createExpressApp(deps: McpServerDeps = {}): Express {
     const app = express();
     app.use(express.json({ limit: '1mb' }));
     app.use(cors({ origin: '*', exposedHeaders: ['Mcp-Session-Id'] }));

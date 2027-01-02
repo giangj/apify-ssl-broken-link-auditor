@@ -1,7 +1,8 @@
+import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { Actor, log } from 'apify';
 import { auditUrlHealth } from './auditor.js';
 import { chargeEventSafe } from './billing.js';
-import { createExpressApp } from './mcpServer.js';
+import { createExpressApp, createMcpServer } from './mcpServer.js';
 
 interface BatchActorInput {
     urls?: string[];
@@ -11,6 +12,21 @@ interface BatchActorInput {
     maxConcurrency?: number;
 }
 
+const useStdio =
+    process.argv.includes('--stdio') ||
+    process.env.MCP_TRANSPORT === 'stdio' ||
+    (!process.env.APIFY_IS_AT_HOME &&
+        !process.env.APIFY_TOKEN &&
+        process.env.APIFY_META_ORIGIN !== 'STANDBY' &&
+        process.env.MCP_SERVER_MODE !== '1' &&
+        !process.stdin.isTTY &&
+        !process.env.APIFY_LOCAL_STORAGE_DIR);
+
+if (useStdio) {
+    const mcpServer = createMcpServer();
+    const transport = new StdioServerTransport();
+    await mcpServer.connect(transport);
+} else {
 await Actor.init();
 
 const isStandby =
@@ -77,4 +93,5 @@ if (isStandby) {
     await Promise.all(workers);
 
     await Actor.exit();
+}
 }
